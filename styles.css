@@ -2647,3 +2647,198 @@ h3 {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Final Polish: Purposeful Animations, Tactile Micro-Interactions & A11y
+   ========================================================================== */
+
+@keyframes bwPhotoSwap {
+  0% {
+    opacity: 0.45;
+    transform: scale(1.028);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bwHandleHint {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(1);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(158, 63, 22, 0.42);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.07);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42), 0 0 0 10px rgba(158, 63, 22, 0);
+  }
+}
+
+@keyframes bwHotspotSonar {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+@keyframes bwPinPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(158, 63, 22, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 11px rgba(158, 63, 22, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(158, 63, 22, 0);
+  }
+}
+
+@keyframes bwRadarSweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bwHudPop {
+  0% {
+    opacity: 0.55;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Subtle scroll-reveal choreography (never hides content without JS) */
+.bw-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.bw-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Smooth photo transitions & subtle depth */
+.hero-stage-photo img,
+.demo-photo-inset img {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.hero-stage-photo:hover img,
+.demo-photo-inset:hover img {
+  transform: scale(1.022);
+}
+
+.is-photo-swapping {
+  animation: bwPhotoSwap 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tactile primary CTA polish */
+.btn-primary {
+  box-shadow: 0 2px 6px rgba(158, 63, 22, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.btn-primary:hover {
+  box-shadow: 0 6px 16px rgba(158, 63, 22, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+/* CAD Hotspot sonar pulse on active marker */
+.cad-hotspot .hs-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cad-hotspot.is-active .hs-pulse {
+  animation: bwHotspotSonar 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Before / After handle affordance & smooth snap glide */
+.ba-slider:not(.has-interacted) .ba-handle {
+  animation: bwHandleHint 2.4s ease-in-out infinite;
+}
+
+.ba-slider.is-snapping .ba-before-wrap {
+  transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ba-slider.is-snapping .ba-handle {
+  transition: left 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Hardware Workbench active pin visual draw */
+.bench-pin.is-active {
+  animation: bwPinPulse 2.1s ease-out infinite;
+}
+
+/* GIS Radar subtle sweep & town dot hover */
+.bw-radar-sweep {
+  transform-origin: 260px 220px;
+  animation: bwRadarSweep 14s linear infinite;
+}
+
+.map-town-node .town-dot {
+  transition: r 0.16s ease, filter 0.16s ease;
+}
+
+.map-town-node:hover .town-dot {
+  filter: brightness(1.25);
+}
+
+.hud-pop {
+  animation: bwHudPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dog fence collar zone alert emphasis */
+.collar-status-badge {
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.collar-status-badge.is-alert {
+  box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.18);
+}
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .bw-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .bw-dispatch-vector,
+  .bw-target-pulse,
+  .bw-radar-sweep,
+  .cad-hotspot.is-active .hs-pulse,
+  .ba-slider:not(.has-interacted) .ba-handle,
+  .bench-pin.is-active,
+  .is-photo-swapping,
+  .hud-pop {
+    animation: none !important;
+  }
+  .hero-stage-photo img,
+  .demo-photo-inset img,
+  .ba-slider.is-snapping .ba-before-wrap,
+  .ba-slider.is-snapping .ba-handle {
+    transition: none !important;
+  }
+}
+

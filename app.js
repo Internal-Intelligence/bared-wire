@@ -501,6 +501,11 @@
       btn.setAttribute("aria-selected", String(active));
     });
     if (heroStageImg) {
+      if (heroStageImg.getAttribute("src") !== cfg.img) {
+        heroStageImg.classList.remove("is-photo-swapping");
+        void heroStageImg.offsetWidth;
+        heroStageImg.classList.add("is-photo-swapping");
+      }
       heroStageImg.src = cfg.img;
       heroStageImg.alt = cfg.alt;
     }
@@ -520,6 +525,7 @@
         (h, idx) => `
       <g class="cad-hotspot ${idx === 0 ? "is-active" : ""}" data-hs-idx="${idx}" role="button" tabindex="0" aria-label="Inspect ${h.title}">
         <circle cx="${h.x}" cy="${h.y}" r="20" fill="transparent"/>
+        <circle class="hs-pulse" cx="${h.x}" cy="${h.y}" r="13" fill="none" stroke="#e06d38" stroke-width="2"/>
         <circle class="hs-ring" cx="${h.x}" cy="${h.y}" r="12.5" fill="${idx === 0 ? "#9e3f16" : "#15191e"}" fill-opacity="0.92" stroke="#ffffff" stroke-width="2"/>
         <text x="${h.x}" y="${h.y + 4}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="700" fill="#ffffff" pointer-events="none">${h.code}</text>
       </g>
@@ -1728,9 +1734,17 @@
 
   const baSplitReadout = document.getElementById("ba-split-readout");
 
-  function updateBaSlider(pct) {
+  function updateBaSlider(pct, smoothSnap) {
     if (!baBeforeWrap || !baHandle) return;
     const clamped = Math.max(5, Math.min(95, Math.round(Number(pct))));
+    if (baSlider) {
+      baSlider.classList.toggle("is-snapping", Boolean(smoothSnap));
+      if (smoothSnap) {
+        baSlider.classList.add("has-interacted");
+        window.clearTimeout(baSlider._snapTimer);
+        baSlider._snapTimer = window.setTimeout(() => baSlider.classList.remove("is-snapping"), 420);
+      }
+    }
     baBeforeWrap.style.width = `${clamped}%`;
     baHandle.style.left = `${clamped}%`;
     if (baRange) baRange.value = String(clamped);
@@ -1742,7 +1756,7 @@
   }
 
   document.querySelectorAll("[data-ba-snap]").forEach((btn) => {
-    btn.addEventListener("click", () => updateBaSlider(btn.dataset.baSnap));
+    btn.addEventListener("click", () => updateBaSlider(btn.dataset.baSnap, true));
   });
 
   function setBaCase(key) {
@@ -1775,10 +1789,13 @@
   });
 
   if (baRange) {
-    baRange.addEventListener("input", (e) => updateBaSlider(e.target.value));
+    baRange.addEventListener("input", (e) => {
+      if (baSlider) baSlider.classList.add("has-interacted");
+      updateBaSlider(e.target.value, false);
+    });
     window.addEventListener("resize", syncBaWidth);
     syncBaWidth();
-    updateBaSlider(50);
+    updateBaSlider(50, false);
   }
 
   if (baQuoteBtn) {
@@ -2183,7 +2200,7 @@
             <circle class="town-hit" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${hitR.toFixed(1)}" fill="rgba(255,255,255,0.001)" pointer-events="all"/>
             ${isSel ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR + 5}" fill="none" stroke="#e06d38" stroke-width="2" class="bw-target-pulse" pointer-events="none"/>` : ""}
             ${isCenter ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="#e06d38" opacity="0.22" pointer-events="none"/>` : ""}
-            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="${tierColor}" stroke="#0f141a" stroke-width="1.6" pointer-events="none"/>
+            <circle class="town-dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="${tierColor}" stroke="#0f141a" stroke-width="1.6" pointer-events="none"/>
           </g>
         `;
       })
@@ -2203,6 +2220,10 @@
             <stop offset="0%" stop-color="#1a2430"/>
             <stop offset="100%" stop-color="#0f141a"/>
           </radialGradient>
+          <linearGradient id="radarSweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#34d399" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+          </linearGradient>
           <clipPath id="gisClip">
             <rect x="8" y="8" width="${W - 16}" height="${H - 16}" rx="8"/>
           </clipPath>
@@ -2212,6 +2233,11 @@
 
         <g clip-path="url(#gisClip)">
           <g pointer-events="none">
+            <!-- Subtle Rotating Radar Sweep Wedge -->
+            <g class="bw-radar-sweep">
+              <path d="M ${cx} ${cy} L ${cx} ${cy - maxR} A ${maxR} ${maxR} 0 0 1 ${(cx + maxR * 0.72).toFixed(1)} ${(cy - maxR * 0.69).toFixed(1)} Z" fill="url(#radarSweepGrad)"/>
+            </g>
+
             <!-- Subtle compass & 45-degree sector bearings -->
             <line x1="${cx}" y1="16" x2="${cx}" y2="${H - 16}" stroke="#273240" stroke-width="1" stroke-dasharray="3 4"/>
             <line x1="16" y1="${cy}" x2="${W - 16}" y2="${cy}" stroke="#273240" stroke-width="1" stroke-dasharray="3 4"/>
@@ -2305,6 +2331,9 @@
 
   function updateDispatchHud(town) {
     if (!hudTownName) return;
+    hudTownName.classList.remove("hud-pop");
+    void hudTownName.offsetWidth;
+    hudTownName.classList.add("hud-pop");
     if (!town) {
       hudTownName.textContent = "Custom Mileage Check";
       if (hudCountyMeta) hudCountyMeta.textContent = "Outside our 35-town quick index — call to verify travel";
@@ -2469,7 +2498,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     9. FAQ Accordion
+     9. FAQ Accordion & Purposeful Scroll-Reveal Choreography
      ------------------------------------------------------------------------ */
   document.querySelectorAll(".faq-q").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -2478,6 +2507,47 @@
       btn.setAttribute("aria-expanded", String(isOpen));
     });
   });
+
+  function initScrollReveal() {
+    const targets = document.querySelectorAll(
+      ".section-head, .service-card, .demo-shell, .ba-section, .materials-layout, .process-step, .estimator-card, .map-card, .radius-search-box"
+    );
+    if (!targets.length) return;
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !("IntersectionObserver" in window)) {
+      targets.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+
+    targets.forEach((el) => {
+      el.classList.add("bw-reveal");
+      const siblings = el.parentElement ? Array.from(el.parentElement.children) : [];
+      const idx = siblings.indexOf(el);
+      if (el.classList.contains("service-card") || el.classList.contains("process-step")) {
+        el.style.setProperty("--reveal-delay", `${Math.min(idx, 3) * 65}ms`);
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.95) {
+        el.classList.add("is-visible");
+      }
+    });
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            obs.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+    );
+
+    targets.forEach((el) => {
+      if (!el.classList.contains("is-visible")) obs.observe(el);
+    });
+  }
 
   /* ------------------------------------------------------------------------
      Initial Hydration
@@ -2493,4 +2563,5 @@
   updateDispatchHud(SERVICE_TOWNS[0]);
   renderRadiusMap("Jonesboro");
   renderTownChips("", "Jonesboro");
+  initScrollReveal();
 })();
