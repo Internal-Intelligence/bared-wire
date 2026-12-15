@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://baredwirear.com/sitemap.xml
+Sitemap: https://internal-intelligence.github.io/bared-wire/sitemap.xml
